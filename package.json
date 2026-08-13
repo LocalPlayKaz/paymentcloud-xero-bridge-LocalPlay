@@ -1,0 +1,8 @@
+{
+  "name": "paymentcloud-xero-bridge",
+  "version": "1.0.0",
+  "dependencies": {
+    "express": "^4.18.2",
+    "xero-node": "^5.0.0"
+  }
+}
