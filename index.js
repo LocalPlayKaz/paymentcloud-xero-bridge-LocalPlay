@@ -33,9 +33,9 @@ app.post('/api/webhook', async (req, res) => {
     const grossAmount = parseFloat(payload.amount || payload.amount_gross || 0);
     const customerName = payload.customer_name || payload.billing_address?.first_name || 'PaymentCloud Customer';
 
-    // 3. Authenticate with Xero
+    // 3. Authenticate with Xero (pass false to skip /Organisation call)
     await xero.getClientCredentialsToken();
-    const tenants = await xero.updateTenants();
+    const tenants = await xero.updateTenants(false);
     const activeTenantId = tenants[0].tenantId;
 
     // 4. Construct Invoice/Transaction Payload for Xero
@@ -63,15 +63,16 @@ app.post('/api/webhook', async (req, res) => {
     // 5. Create Entry in Xero via API
     const response = await xero.accountingApi.createInvoices(activeTenantId, invoiceData);
 
-    return res.status(200).json({ 
-      success: true, 
+    return res.status(200).json({
+      success: true,
       message: 'Transaction synced to Xero',
       xeroInvoiceId: response.body.invoices[0].invoiceID
     });
 
   } catch (error) {
-    console.error('Error processing webhook:', error);
-    return res.status(500).json({ error: 'Failed to process transaction', details: error.message });
+    const errorDetails = error.response?.body || error.message;
+    console.error('Error processing webhook:', JSON.stringify(errorDetails));
+    return res.status(500).json({ error: 'Failed to process transaction', details: errorDetails });
   }
 });
 
